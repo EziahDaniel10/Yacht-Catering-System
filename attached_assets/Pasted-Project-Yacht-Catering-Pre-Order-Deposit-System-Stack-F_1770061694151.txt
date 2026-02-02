@@ -1,0 +1,211 @@
+Project: Yacht Catering Pre-Order & Deposit System
+Stack: Full-stack web app (frontend + backend)
+Goal: Allow guests to select a catering package, choose menu items limited by that package, submit reservation details, preview a quote, pay a 50% deposit, and trigger confirmation emails.
+
+🔹 FUNCTIONAL REQUIREMENTS
+
+Build a responsive web application with the following flow:
+
+1. Package Selection
+
+Display catering packages:
+
+Yacht Brunch Packages
+
+Yacht Lunch & Dinner Packages
+
+Package data (names, prices, inclusions) MUST be derived from the attached PDF menus.
+
+Each package has:
+
+Price per person
+
+Rules for how many items can be selected (e.g. “Choose any 3 small bites”, “2 proteins, 2 sides”, etc.).
+
+2. Dynamic Menu Selection (RULE-BASED)
+
+After a guest selects a package:
+
+Dynamically display ONLY the menu items allowed under that package.
+
+Menu items MUST come from the attached PDFs.
+
+Enforce package limits:
+
+Example:
+
+Small Bites Package → limit selection to 3 small bites
+
+Coastal Buffet → 1 protein, 2 sides, 1 small bite, 1 dessert
+
+Disable selection once limits are reached.
+
+Clearly show selection counters (e.g. “2 of 3 selected”).
+
+3. Guest Information & Reservation Details
+
+Collect:
+
+Full Name
+
+Email Address
+
+Phone Number
+
+Event / Reservation Date
+
+Number of Guests
+
+Optional Notes / Allergies
+
+4. Quote Preview Page
+
+Before payment, show a summary page with:
+
+Selected package
+
+Selected menu items
+
+Number of guests
+
+Price per person
+
+Calculated subtotal
+
+50% deposit amount (clearly highlighted)
+
+Remaining balance (to be paid later)
+
+Guest must confirm before proceeding.
+
+5. Payment (50% Deposit Only)
+
+Integrate Stripe Checkout (or Stripe Payment Intent).
+
+Charge ONLY 50% of total as a deposit.
+
+Store:
+
+Full order data
+
+Payment status
+
+Remaining balance
+
+Prevent checkout if required fields are missing.
+
+6. Post-Payment Confirmation
+
+After successful payment:
+
+A. Guest Confirmation Email
+
+Send an email to the guest that includes:
+
+Thank you message
+
+Package selected
+
+Menu items selected
+
+Event date
+
+Deposit amount paid
+
+Remaining balance
+
+Clear note:
+
+“Our chef will reach out to you to confirm and finalize your pre-order.”
+
+B. Chef/Admin Email
+
+Send an email to the chef/admin containing:
+
+Guest contact details
+
+Event date
+
+Package selected
+
+Full menu selections
+
+Number of guests
+
+Deposit paid
+
+Remaining balance
+
+7. Data Handling
+
+Store orders in a database (SQLite / PostgreSQL).
+
+Each order should have:
+
+Unique order ID
+
+Guest info
+
+Package
+
+Menu selections
+
+Payment status
+
+Timestamp
+
+8. UX & UI
+
+Clean, luxury-style UI (yacht / catering feel)
+
+Mobile-friendly
+
+Step-by-step flow with progress indicator:
+
+Select Package
+
+Choose Menu
+
+Event Details
+
+Review Quote
+
+Pay Deposit
+
+9. Technical Notes
+
+Parse and structure menu data from the attached PDFs (Brunch & Lunch/Dinner menus).
+
+Do NOT hardcode menu items manually — extract them into structured data.
+
+Use environment variables for:
+
+Stripe keys
+
+Email service credentials
+
+Code should be clean, modular, and well-commented.
+
+This website is for Chef B Meal, draw color and font inspo from her main website: https://www.chefbmeals.com/
+
+10. Nice-to-Have (Optional)
+
+Admin dashboard to view orders
+
+Ability to resend confirmation emails
+
+Flag orders awaiting chef confirmation
+
+🔹 END GOAL
+
+A working pre-order catering system where:
+
+Guests understand what’s included
+
+Selection rules are enforced
+
+Payment is frictionless
+
+Chef receives everything needed to follow up
+
+Guest receives a professional confirmation email
