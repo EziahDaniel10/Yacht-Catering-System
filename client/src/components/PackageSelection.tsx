@@ -342,6 +342,20 @@ export function PackageSelection() {
           </Button>
         </div>
       )}
+      
+      {/* Treats Only - Continue to Event Details */}
+      {activeTab === "treats" && selectedElevatedTreats.length > 0 && !selectedPackage && (
+        <div className="flex justify-center pt-4">
+          <Button 
+            size="lg" 
+            onClick={() => setStep(3)}
+            className="min-w-[200px]"
+            data-testid="button-continue-treats-only"
+          >
+            Continue to Event Details
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

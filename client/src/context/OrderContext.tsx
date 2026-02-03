@@ -62,6 +62,7 @@ interface OrderContextType {
   calculateDeposit: () => number;
   calculateRemainingBalance: () => number;
   getEstimatedTotal: () => number;
+  isTreatsOnlyOrder: () => boolean;
   
   // Reset
   resetOrder: () => void;
@@ -172,13 +173,19 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     );
   }, [removeElevatedTreat]);
 
+  const isTreatsOnlyOrder = useCallback((): boolean => {
+    return !selectedPackage && selectedElevatedTreats.length > 0;
+  }, [selectedPackage, selectedElevatedTreats]);
+
   const getEstimatedTotal = useCallback((): number => {
-    if (!selectedPackage) return 0;
+    let total = 0;
     
-    let total = Number(selectedPackage.pricePerPerson) * numberOfGuests;
-    
-    if (selectedUpgrade) {
-      total += Number(selectedUpgrade.pricePerPerson) * numberOfGuests;
+    if (selectedPackage) {
+      total += Number(selectedPackage.pricePerPerson) * numberOfGuests;
+      
+      if (selectedUpgrade) {
+        total += Number(selectedUpgrade.pricePerPerson) * numberOfGuests;
+      }
     }
     
     for (const { beverage, quantity } of selectedBeverages) {
@@ -193,18 +200,23 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, [selectedPackage, selectedUpgrade, selectedBeverages, selectedElevatedTreats, numberOfGuests]);
 
   const calculateSubtotal = useCallback((): number => {
-    if (!selectedPackage || !guestInfo) return 0;
+    let total = 0;
     
-    let total = Number(selectedPackage.pricePerPerson) * guestInfo.numberOfGuests;
-    
-    if (selectedUpgrade) {
-      total += Number(selectedUpgrade.pricePerPerson) * guestInfo.numberOfGuests;
+    // Package-based pricing (per person)
+    if (selectedPackage && guestInfo) {
+      total += Number(selectedPackage.pricePerPerson) * guestInfo.numberOfGuests;
+      
+      if (selectedUpgrade) {
+        total += Number(selectedUpgrade.pricePerPerson) * guestInfo.numberOfGuests;
+      }
     }
     
+    // Beverages (flat pricing)
     for (const { beverage, quantity } of selectedBeverages) {
       total += Number(beverage.price) * quantity;
     }
     
+    // Elevated treats (flat pricing per item)
     for (const { treat, quantity } of selectedElevatedTreats) {
       total += Number(treat.pricePerItem) * quantity;
     }
@@ -213,12 +225,22 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, [selectedPackage, selectedUpgrade, selectedBeverages, selectedElevatedTreats, guestInfo]);
 
   const calculateDeposit = useCallback((): number => {
-    return calculateSubtotal() * 0.5;
-  }, [calculateSubtotal]);
+    const subtotal = calculateSubtotal();
+    // Treats-only orders require full payment upfront
+    if (isTreatsOnlyOrder()) {
+      return subtotal;
+    }
+    // Package orders require 50% deposit
+    return subtotal * 0.5;
+  }, [calculateSubtotal, isTreatsOnlyOrder]);
 
   const calculateRemainingBalance = useCallback((): number => {
+    // Treats-only orders have no remaining balance (full payment upfront)
+    if (isTreatsOnlyOrder()) {
+      return 0;
+    }
     return calculateSubtotal() - calculateDeposit();
-  }, [calculateSubtotal, calculateDeposit]);
+  }, [calculateSubtotal, calculateDeposit, isTreatsOnlyOrder]);
 
   const resetOrder = useCallback(() => {
     setStep(1);
@@ -264,6 +286,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     calculateDeposit,
     calculateRemainingBalance,
     getEstimatedTotal,
+    isTreatsOnlyOrder,
     resetOrder,
   };
 

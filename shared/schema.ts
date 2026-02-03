@@ -105,12 +105,15 @@ export const orders = pgTable("orders", {
   numberOfGuests: integer("number_of_guests").notNull(),
   notes: text("notes"),
   
-  // Package & Selections
-  packageId: varchar("package_id").notNull(),
-  selectedMenuItems: jsonb("selected_menu_items").notNull().$type<string[]>(),
+  // Package & Selections (packageId is optional for treats-only orders)
+  packageId: varchar("package_id"),
+  selectedMenuItems: jsonb("selected_menu_items").$type<string[]>(),
   selectedUpgradeId: varchar("selected_upgrade_id"),
   selectedBeverages: jsonb("selected_beverages").$type<{id: string, quantity: number}[]>(),
   selectedElevatedTreats: jsonb("selected_elevated_treats").$type<{id: string, quantity: number}[]>(),
+  
+  // Order Type (package or treats_only)
+  orderType: text("order_type").notNull().default("package"),
   
   // Pricing
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),

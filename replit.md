@@ -37,11 +37,15 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 ## Features
 
 ### Booking Flow (5 Steps)
-1. **Package Selection** - Choose brunch or dinner, select package tier
-2. **Menu Selection** - Pick items within package limits (enforced)
+1. **Package Selection** - Choose brunch, dinner, or elevated treats tab
+2. **Menu Selection** - Pick items within package limits (enforced) - skipped for treats-only orders
 3. **Event Details** - Guest information form
 4. **Quote Preview** - Summary with pricing breakdown
-5. **Payment** - 50% deposit (currently simulated)
+5. **Payment** - 50% deposit for packages OR full payment for treats-only (currently simulated)
+
+### Order Types
+- **Package Orders**: Brunch or Dinner packages with menu selections, upgrades, beverages - 50% deposit required
+- **Treats-Only Orders**: Elevated treats purchased separately without a package - full payment required upfront
 
 ### Package Types
 **Brunch Packages:**

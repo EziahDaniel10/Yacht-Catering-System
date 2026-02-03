@@ -48,14 +48,22 @@ export function QuotePreview() {
     calculateSubtotal,
     calculateDeposit,
     calculateRemainingBalance,
+    isTreatsOnlyOrder,
     setStep
   } = useOrder();
 
-  if (!selectedPackage || !guestInfo) {
+  const treatsOnly = isTreatsOnlyOrder();
+  
+  // For treats-only orders, we only need guestInfo (no package required)
+  if (!treatsOnly && !selectedPackage) {
+    return null;
+  }
+  
+  if (!guestInfo) {
     return null;
   }
 
-  const limits = selectedPackage.limits as PackageLimits;
+  const limits = selectedPackage?.limits as PackageLimits | undefined;
   const categories = ['small_bites', 'proteins', 'sides', 'sweets', 'desserts'];
   
   const itemsByCategory: Record<string, typeof selectedMenuItems> = {};
@@ -143,129 +151,163 @@ export function QuotePreview() {
           </CardContent>
         </Card>
 
-        {/* Package & Menu */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-serif flex items-center gap-2">
-              <ChefHat className="w-5 h-5 text-primary" />
-              Selected Package
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-medium text-lg" data-testid="text-package-name">{selectedPackage.name}</h3>
-                <p className="text-sm text-muted-foreground">{selectedPackage.description}</p>
+        {/* Package & Menu - Only show for package orders */}
+        {selectedPackage && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-serif flex items-center gap-2">
+                <ChefHat className="w-5 h-5 text-primary" />
+                Selected Package
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-medium text-lg" data-testid="text-package-name">{selectedPackage.name}</h3>
+                  <p className="text-sm text-muted-foreground">{selectedPackage.description}</p>
+                </div>
+                <Badge variant="outline" className="text-base">
+                  {formatCurrency(Number(selectedPackage.pricePerPerson))}/person
+                </Badge>
               </div>
-              <Badge variant="outline" className="text-base">
-                {formatCurrency(Number(selectedPackage.pricePerPerson))}/person
-              </Badge>
-            </div>
 
-            <Separator />
+              <Separator />
 
-            {/* Menu Items by Category */}
-            <div className="space-y-4">
-              <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-                Menu Selections
-              </h4>
-              {categories.map(cat => {
-                const items = itemsByCategory[cat];
-                if (!items || items.length === 0) return null;
-                return (
-                  <div key={cat} className="space-y-2">
-                    <p className="text-sm font-medium">{getCategoryDisplayName(cat)}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {items.map(item => (
-                        <Badge key={item.id} variant="secondary" className="font-normal">
-                          <Check className="w-3 h-3 mr-1" />
-                          {item.name}
-                        </Badge>
+              {/* Menu Items by Category */}
+              <div className="space-y-4">
+                <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
+                  Menu Selections
+                </h4>
+                {categories.map(cat => {
+                  const items = itemsByCategory[cat];
+                  if (!items || items.length === 0) return null;
+                  return (
+                    <div key={cat} className="space-y-2">
+                      <p className="text-sm font-medium">{getCategoryDisplayName(cat)}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {items.map(item => (
+                          <Badge key={item.id} variant="secondary" className="font-normal">
+                            <Check className="w-3 h-3 mr-1" />
+                            {item.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Upgrade */}
+              {selectedUpgrade && (
+                <>
+                  <Separator />
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-2">
+                      <Sparkles className="w-5 h-5 text-primary mt-0.5" />
+                      <div>
+                        <h4 className="font-medium">{selectedUpgrade.name}</h4>
+                        <p className="text-sm text-muted-foreground">{selectedUpgrade.description}</p>
+                        <ul className="text-sm text-muted-foreground mt-2 space-y-1">
+                          {(selectedUpgrade.items as string[]).map((item, idx) => (
+                            <li key={idx} className="flex items-start gap-1">
+                              <span className="text-primary">•</span>
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <Badge variant="outline">
+                      +{formatCurrency(Number(selectedUpgrade.pricePerPerson))}/person
+                    </Badge>
+                  </div>
+                </>
+              )}
+
+              {/* Beverages */}
+              {selectedBeverages.length > 0 && (
+                <>
+                  <Separator />
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Wine className="w-5 h-5 text-primary" />
+                      <h4 className="font-medium">Wine & Cocktails</h4>
+                    </div>
+                    <div className="space-y-2">
+                      {selectedBeverages.map(({ beverage, quantity }) => (
+                        <div key={beverage.id} className="flex items-center justify-between text-sm">
+                          <span>
+                            {beverage.name} x {quantity} {beverage.unit}{quantity > 1 ? 's' : ''}
+                          </span>
+                          <span className="font-medium">
+                            {formatCurrency(Number(beverage.price) * quantity)}
+                          </span>
+                        </div>
                       ))}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </>
+              )}
 
-            {/* Upgrade */}
-            {selectedUpgrade && (
-              <>
-                <Separator />
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-2">
-                    <Sparkles className="w-5 h-5 text-primary mt-0.5" />
-                    <div>
-                      <h4 className="font-medium">{selectedUpgrade.name}</h4>
-                      <p className="text-sm text-muted-foreground">{selectedUpgrade.description}</p>
-                      <ul className="text-sm text-muted-foreground mt-2 space-y-1">
-                        {(selectedUpgrade.items as string[]).map((item, idx) => (
-                          <li key={idx} className="flex items-start gap-1">
-                            <span className="text-primary">•</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
+              {/* Elevated Treats - within package */}
+              {selectedElevatedTreats.length > 0 && (
+                <>
+                  <Separator />
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Cookie className="w-5 h-5 text-primary" />
+                      <h4 className="font-medium">Elevated Treats</h4>
+                    </div>
+                    <div className="space-y-2">
+                      {selectedElevatedTreats.map(({ treat, quantity }) => (
+                        <div key={treat.id} className="flex items-center justify-between text-sm">
+                          <span>
+                            {treat.name} x {quantity}
+                          </span>
+                          <span className="font-medium">
+                            {formatCurrency(Number(treat.pricePerItem) * quantity)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  <Badge variant="outline">
-                    +{formatCurrency(Number(selectedUpgrade.pricePerPerson))}/person
-                  </Badge>
-                </div>
-              </>
-            )}
-
-            {/* Beverages */}
-            {selectedBeverages.length > 0 && (
-              <>
-                <Separator />
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Wine className="w-5 h-5 text-primary" />
-                    <h4 className="font-medium">Wine & Cocktails</h4>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+        
+        {/* Treats Only Order */}
+        {treatsOnly && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-serif flex items-center gap-2">
+                <Cookie className="w-5 h-5 text-primary" />
+                Elevated Treats Order
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                {selectedElevatedTreats.map(({ treat, quantity }) => (
+                  <div key={treat.id} className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">{treat.name}</p>
+                      <p className="text-sm text-muted-foreground">{treat.description}</p>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant="outline" className="mb-1">
+                        {formatCurrency(Number(treat.pricePerItem))} each
+                      </Badge>
+                      <p className="text-sm font-medium">
+                        Qty: {quantity} = {formatCurrency(Number(treat.pricePerItem) * quantity)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    {selectedBeverages.map(({ beverage, quantity }) => (
-                      <div key={beverage.id} className="flex items-center justify-between text-sm">
-                        <span>
-                          {beverage.name} x {quantity} {beverage.unit}{quantity > 1 ? 's' : ''}
-                        </span>
-                        <span className="font-medium">
-                          {formatCurrency(Number(beverage.price) * quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Elevated Treats */}
-            {selectedElevatedTreats.length > 0 && (
-              <>
-                <Separator />
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Cookie className="w-5 h-5 text-primary" />
-                    <h4 className="font-medium">Elevated Treats</h4>
-                  </div>
-                  <div className="space-y-2">
-                    {selectedElevatedTreats.map(({ treat, quantity }) => (
-                      <div key={treat.id} className="flex items-center justify-between text-sm">
-                        <span>
-                          {treat.name} x {quantity}
-                        </span>
-                        <span className="font-medium">
-                          {formatCurrency(Number(treat.pricePerItem) * quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Pricing Summary */}
         <Card className="bg-primary/5 border-primary/20">
@@ -277,12 +319,15 @@ export function QuotePreview() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>
-                  {selectedPackage.name} ({formatCurrency(Number(selectedPackage.pricePerPerson))} × {guestInfo.numberOfGuests} guests)
-                </span>
-                <span>{formatCurrency(Number(selectedPackage.pricePerPerson) * guestInfo.numberOfGuests)}</span>
-              </div>
+              {/* Package pricing - only for package orders */}
+              {selectedPackage && (
+                <div className="flex justify-between text-sm">
+                  <span>
+                    {selectedPackage.name} ({formatCurrency(Number(selectedPackage.pricePerPerson))} × {guestInfo.numberOfGuests} guests)
+                  </span>
+                  <span>{formatCurrency(Number(selectedPackage.pricePerPerson) * guestInfo.numberOfGuests)}</span>
+                </div>
+              )}
               
               {selectedUpgrade && (
                 <div className="flex justify-between text-sm">
@@ -319,16 +364,29 @@ export function QuotePreview() {
 
             <Separator />
 
-            <div className="bg-primary/10 -mx-6 px-6 py-4 rounded-md space-y-2">
-              <div className="flex justify-between text-lg font-semibold text-primary">
-                <span>50% Deposit Due Today</span>
-                <span data-testid="text-deposit">{formatCurrency(deposit)}</span>
+            {/* Payment display - different for treats-only vs package orders */}
+            {treatsOnly ? (
+              <div className="bg-primary/10 -mx-6 px-6 py-4 rounded-md space-y-2">
+                <div className="flex justify-between text-lg font-semibold text-primary">
+                  <span>Full Payment Due Today</span>
+                  <span data-testid="text-deposit">{formatCurrency(deposit)}</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Elevated treats orders require full payment at checkout
+                </p>
               </div>
-              <div className="flex justify-between text-sm text-muted-foreground">
-                <span>Remaining Balance (due on event day)</span>
-                <span data-testid="text-remaining">{formatCurrency(remaining)}</span>
+            ) : (
+              <div className="bg-primary/10 -mx-6 px-6 py-4 rounded-md space-y-2">
+                <div className="flex justify-between text-lg font-semibold text-primary">
+                  <span>50% Deposit Due Today</span>
+                  <span data-testid="text-deposit">{formatCurrency(deposit)}</span>
+                </div>
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Remaining Balance (due on event day)</span>
+                  <span data-testid="text-remaining">{formatCurrency(remaining)}</span>
+                </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 

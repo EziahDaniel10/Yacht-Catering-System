@@ -24,10 +24,14 @@ export function OrderSummary() {
     selectedBeverages,
     selectedElevatedTreats,
     getEstimatedTotal,
+    isTreatsOnlyOrder,
     step
   } = useOrder();
 
-  if (!selectedPackage) return null;
+  const treatsOnly = isTreatsOnlyOrder();
+  
+  // Show summary for package orders OR treats-only orders
+  if (!selectedPackage && !treatsOnly) return null;
 
   const handleDecrement = () => {
     if (numberOfGuests > 1) {
@@ -41,7 +45,7 @@ export function OrderSummary() {
     }
   };
 
-  const packageTotal = Number(selectedPackage.pricePerPerson) * numberOfGuests;
+  const packageTotal = selectedPackage ? Number(selectedPackage.pricePerPerson) * numberOfGuests : 0;
   const upgradeTotal = selectedUpgrade ? Number(selectedUpgrade.pricePerPerson) * numberOfGuests : 0;
   const beverageTotal = selectedBeverages.reduce((sum, { beverage, quantity }) => 
     sum + Number(beverage.price) * quantity, 0
@@ -50,11 +54,12 @@ export function OrderSummary() {
     sum + Number(treat.pricePerItem) * quantity, 0
   );
   const estimatedTotal = getEstimatedTotal();
-  const depositAmount = estimatedTotal * 0.5;
+  // For treats-only orders, full payment. For package orders, 50% deposit
+  const depositAmount = treatsOnly ? estimatedTotal : estimatedTotal * 0.5;
 
-  const limits = selectedPackage.limits as PackageLimits;
+  const limits = selectedPackage?.limits as PackageLimits | undefined;
   const menuItemCount = selectedMenuItems.length;
-  const totalLimits = Object.values(limits).reduce((sum, val) => sum + (val || 0), 0);
+  const totalLimits = limits ? Object.values(limits).reduce((sum, val) => sum + (val || 0), 0) : 0;
 
   return (
     <Card className="sticky top-4" data-testid="order-summary">
@@ -65,61 +70,80 @@ export function OrderSummary() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground flex items-center gap-1">
-              <Users className="w-4 h-4" />
-              Guests
-            </span>
-            <div className="flex items-center gap-2">
-              <Button 
-                size="icon" 
-                variant="outline" 
-                className="h-7 w-7"
-                onClick={handleDecrement}
-                disabled={numberOfGuests <= 1}
-                data-testid="button-decrement-guests"
-              >
-                <Minus className="w-3 h-3" />
-              </Button>
-              <span className="w-8 text-center font-medium" data-testid="text-guest-count">
-                {numberOfGuests}
+        {/* Guest counter - only for package orders (per-person pricing) */}
+        {selectedPackage && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground flex items-center gap-1">
+                <Users className="w-4 h-4" />
+                Guests
               </span>
-              <Button 
-                size="icon" 
-                variant="outline" 
-                className="h-7 w-7"
-                onClick={handleIncrement}
-                disabled={numberOfGuests >= 100}
-                data-testid="button-increment-guests"
-              >
-                <Plus className="w-3 h-3" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button 
+                  size="icon" 
+                  variant="outline" 
+                  className="h-7 w-7"
+                  onClick={handleDecrement}
+                  disabled={numberOfGuests <= 1}
+                  data-testid="button-decrement-guests"
+                >
+                  <Minus className="w-3 h-3" />
+                </Button>
+                <span className="w-8 text-center font-medium" data-testid="text-guest-count">
+                  {numberOfGuests}
+                </span>
+                <Button 
+                  size="icon" 
+                  variant="outline" 
+                  className="h-7 w-7"
+                  onClick={handleIncrement}
+                  disabled={numberOfGuests >= 100}
+                  data-testid="button-increment-guests"
+                >
+                  <Plus className="w-3 h-3" />
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="border-t border-border pt-3 space-y-2">
-          <div className="flex items-start justify-between text-sm">
-            <div className="flex items-center gap-1">
-              <ChefHat className="w-4 h-4 text-muted-foreground" />
-              <span className="truncate max-w-[120px]">{selectedPackage.name}</span>
-            </div>
-            <span className="font-medium whitespace-nowrap">{formatCurrency(packageTotal)}</span>
-          </div>
-          <p className="text-xs text-muted-foreground pl-5">
-            {formatCurrency(Number(selectedPackage.pricePerPerson))} x {numberOfGuests} guests
-          </p>
+          {/* Package details - only for package orders */}
+          {selectedPackage && (
+            <>
+              <div className="flex items-start justify-between text-sm">
+                <div className="flex items-center gap-1">
+                  <ChefHat className="w-4 h-4 text-muted-foreground" />
+                  <span className="truncate max-w-[120px]">{selectedPackage.name}</span>
+                </div>
+                <span className="font-medium whitespace-nowrap">{formatCurrency(packageTotal)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground pl-5">
+                {formatCurrency(Number(selectedPackage.pricePerPerson))} x {numberOfGuests} guests
+              </p>
 
-          {step >= 2 && menuItemCount > 0 && (
-            <div className="flex items-center justify-between text-sm pl-5">
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <Utensils className="w-3 h-3" />
-                Menu items
-              </span>
-              <Badge variant="secondary" className="text-xs">
-                {menuItemCount}/{totalLimits}
-              </Badge>
+              {step >= 2 && menuItemCount > 0 && (
+                <div className="flex items-center justify-between text-sm pl-5">
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Utensils className="w-3 h-3" />
+                    Menu items
+                  </span>
+                  <Badge variant="secondary" className="text-xs">
+                    {menuItemCount}/{totalLimits}
+                  </Badge>
+                </div>
+              )}
+            </>
+          )}
+          
+          {/* Treats-only order header */}
+          {treatsOnly && (
+            <div className="flex items-start justify-between text-sm">
+              <div className="flex items-center gap-1">
+                <Cookie className="w-4 h-4 text-muted-foreground" />
+                <span className="font-medium">Elevated Treats</span>
+              </div>
+              <span className="font-medium whitespace-nowrap">{formatCurrency(treatsTotal)}</span>
             </div>
           )}
 
@@ -177,7 +201,7 @@ export function OrderSummary() {
             </span>
           </div>
           <div className="flex justify-between text-sm text-muted-foreground">
-            <span>50% Deposit Due</span>
+            <span>{treatsOnly ? "Full Payment Due" : "50% Deposit Due"}</span>
             <span>{formatCurrency(depositAmount)}</span>
           </div>
         </div>

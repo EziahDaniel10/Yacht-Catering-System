@@ -33,13 +33,17 @@ export function PaymentStep() {
     selectedMenuItems, 
     selectedUpgrade, 
     selectedBeverages,
+    selectedElevatedTreats,
     guestInfo,
     calculateSubtotal,
     calculateDeposit,
     calculateRemainingBalance,
+    isTreatsOnlyOrder,
     setStep,
     resetOrder
   } = useOrder();
+  
+  const treatsOnly = isTreatsOnlyOrder();
 
   const createOrderMutation = useMutation({
     mutationFn: async () => {
@@ -50,17 +54,22 @@ export function PaymentStep() {
         eventDate: guestInfo!.eventDate,
         numberOfGuests: guestInfo!.numberOfGuests,
         notes: guestInfo!.notes || null,
-        packageId: selectedPackage!.id,
+        packageId: selectedPackage?.id || null,
         selectedMenuItems: selectedMenuItems.map(item => item.id),
         selectedUpgradeId: selectedUpgrade?.id || null,
         selectedBeverages: selectedBeverages.map(({ beverage, quantity }) => ({
           id: beverage.id,
           quantity
         })),
+        selectedElevatedTreats: selectedElevatedTreats.map(({ treat, quantity }) => ({
+          id: treat.id,
+          quantity
+        })),
         subtotal: calculateSubtotal().toFixed(2),
         depositAmount: calculateDeposit().toFixed(2),
         remainingBalance: calculateRemainingBalance().toFixed(2),
         paymentStatus: "paid", // Simulated payment
+        orderType: treatsOnly ? "treats_only" : "package",
       };
       
       const response = await apiRequest("POST", "/api/orders", orderData);
@@ -83,7 +92,11 @@ export function PaymentStep() {
     },
   });
 
-  if (!selectedPackage || !guestInfo) {
+  // For treats-only orders, we only need guestInfo. For package orders, we need both.
+  if (!treatsOnly && !selectedPackage) {
+    return null;
+  }
+  if (!guestInfo) {
     return null;
   }
 
@@ -126,8 +139,12 @@ export function PaymentStep() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-muted-foreground uppercase">Package</p>
-                <p className="font-medium">{selectedPackage.name}</p>
+                <p className="text-xs text-muted-foreground uppercase">
+                  {treatsOnly ? "Order Type" : "Package"}
+                </p>
+                <p className="font-medium">
+                  {treatsOnly ? "Elevated Treats" : selectedPackage?.name}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase">Event Date</p>
@@ -140,12 +157,16 @@ export function PaymentStep() {
                   })}
                 </p>
               </div>
+              {!treatsOnly && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase">Guests</p>
+                  <p className="font-medium">{guestInfo.numberOfGuests}</p>
+                </div>
+              )}
               <div>
-                <p className="text-xs text-muted-foreground uppercase">Guests</p>
-                <p className="font-medium">{guestInfo.numberOfGuests}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase">Deposit Paid</p>
+                <p className="text-xs text-muted-foreground uppercase">
+                  {treatsOnly ? "Amount Paid" : "Deposit Paid"}
+                </p>
                 <p className="font-medium text-green-600 dark:text-green-400">
                   {formatCurrency(Number(completedOrder.depositAmount))}
                 </p>
@@ -158,22 +179,26 @@ export function PaymentStep() {
                 <span>{formatCurrency(Number(completedOrder.subtotal))}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>Deposit Paid</span>
+                <span>{treatsOnly ? "Paid" : "Deposit Paid"}</span>
                 <span className="text-green-600 dark:text-green-400">
                   -{formatCurrency(Number(completedOrder.depositAmount))}
                 </span>
               </div>
-              <div className="flex justify-between font-medium mt-2 pt-2 border-t border-border">
-                <span>Remaining Balance</span>
-                <span>{formatCurrency(Number(completedOrder.remainingBalance))}</span>
-              </div>
+              {!treatsOnly && (
+                <div className="flex justify-between font-medium mt-2 pt-2 border-t border-border">
+                  <span>Remaining Balance</span>
+                  <span>{formatCurrency(Number(completedOrder.remainingBalance))}</span>
+                </div>
+              )}
             </div>
 
             <div className="bg-muted/50 rounded-md p-4 text-sm">
               <p className="font-medium mb-1">What's Next?</p>
               <p className="text-muted-foreground">
-                Our chef will reach out to you within 24 hours to confirm and finalize your pre-order details. 
-                The remaining balance of {formatCurrency(Number(completedOrder.remainingBalance))} will be due on the event day.
+                {treatsOnly 
+                  ? "Your treats order is confirmed! We'll contact you soon to arrange delivery details."
+                  : `Our chef will reach out to you within 24 hours to confirm and finalize your pre-order details. The remaining balance of ${formatCurrency(Number(completedOrder.remainingBalance))} will be due on the event day.`
+                }
               </p>
             </div>
           </CardContent>
@@ -191,22 +216,31 @@ export function PaymentStep() {
   return (
     <div className="space-y-8" data-testid="payment-step">
       <div className="text-center space-y-2">
-        <h2 className="font-serif text-3xl font-semibold">Complete Your Deposit</h2>
+        <h2 className="font-serif text-3xl font-semibold">
+          {treatsOnly ? "Complete Your Payment" : "Complete Your Deposit"}
+        </h2>
         <p className="text-muted-foreground max-w-xl mx-auto">
-          Secure your reservation with a 50% deposit
+          {treatsOnly 
+            ? "Elevated treats orders require full payment"
+            : "Secure your reservation with a 50% deposit"
+          }
         </p>
       </div>
 
       <div className="max-w-xl mx-auto space-y-6">
-        {/* Deposit Amount */}
+        {/* Payment Amount */}
         <Card className="bg-primary/5 border-primary/20">
           <CardContent className="pt-6">
             <div className="text-center space-y-2">
-              <p className="text-sm text-muted-foreground uppercase tracking-wide">Deposit Amount</p>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">
+                {treatsOnly ? "Total Amount" : "Deposit Amount"}
+              </p>
               <p className="text-4xl font-serif font-semibold text-primary" data-testid="text-deposit-amount">
                 {formatCurrency(deposit)}
               </p>
-              <p className="text-sm text-muted-foreground">50% of total</p>
+              <p className="text-sm text-muted-foreground">
+                {treatsOnly ? "Full payment" : "50% of total"}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -249,7 +283,7 @@ export function PaymentStep() {
           ) : (
             <>
               <CreditCard className="w-5 h-5" />
-              Pay {formatCurrency(deposit)} Deposit
+              {treatsOnly ? `Pay ${formatCurrency(deposit)}` : `Pay ${formatCurrency(deposit)} Deposit`}
             </>
           )}
         </Button>

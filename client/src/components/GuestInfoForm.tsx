@@ -11,7 +11,7 @@ import { ChevronLeft, Calendar, Users, Mail, Phone, User, FileText } from "lucid
 import { guestInfoSchema, type GuestInfo } from "@shared/schema";
 
 export function GuestInfoForm() {
-  const { guestInfo, setGuestInfo, setStep, numberOfGuests, setNumberOfGuests } = useOrder();
+  const { guestInfo, setGuestInfo, setStep, numberOfGuests, setNumberOfGuests, isTreatsOnlyOrder, selectedPackage } = useOrder();
   
   const form = useForm<GuestInfo>({
     resolver: zodResolver(guestInfoSchema),
@@ -32,7 +32,13 @@ export function GuestInfoForm() {
   };
 
   const handleBack = () => {
-    setStep(2);
+    // For treats-only orders, go back to step 1 (package selection with treats tab)
+    // For package orders, go back to step 2 (menu selection)
+    if (isTreatsOnlyOrder() || !selectedPackage) {
+      setStep(1);
+    } else {
+      setStep(2);
+    }
   };
 
   // Get tomorrow's date as min date for event

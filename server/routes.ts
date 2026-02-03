@@ -148,7 +148,7 @@ export async function registerRoutes(
   // Create order
   app.post("/api/orders", async (req, res) => {
     try {
-      // Validate request body
+      // Validate request body - packageId is optional for treats-only orders
       const orderSchema = z.object({
         fullName: z.string().min(2),
         email: z.string().email(),
@@ -156,8 +156,8 @@ export async function registerRoutes(
         eventDate: z.string(),
         numberOfGuests: z.number().min(1).max(200),
         notes: z.string().nullable().optional(),
-        packageId: z.string(),
-        selectedMenuItems: z.array(z.string()),
+        packageId: z.string().nullable().optional(),
+        selectedMenuItems: z.array(z.string()).optional().default([]),
         selectedUpgradeId: z.string().nullable().optional(),
         selectedBeverages: z.array(z.object({
           id: z.string(),
@@ -171,14 +171,27 @@ export async function registerRoutes(
         depositAmount: z.string(),
         remainingBalance: z.string(),
         paymentStatus: z.string().default("pending"),
+        orderType: z.enum(["package", "treats_only"]).default("package"),
       });
       
       const validatedData = orderSchema.parse(req.body);
       
-      // Verify package exists
-      const pkg = await storage.getPackageById(validatedData.packageId);
-      if (!pkg) {
-        return res.status(400).json({ error: "Invalid package selected" });
+      // For package orders, verify package exists
+      if (validatedData.packageId) {
+        const pkg = await storage.getPackageById(validatedData.packageId);
+        if (!pkg) {
+          return res.status(400).json({ error: "Invalid package selected" });
+        }
+      } else if (validatedData.orderType !== "treats_only") {
+        // If no packageId and not treats_only, require packageId
+        return res.status(400).json({ error: "Package is required for non-treats orders" });
+      }
+      
+      // For treats-only orders, verify at least one treat is selected
+      if (validatedData.orderType === "treats_only") {
+        if (!validatedData.selectedElevatedTreats || validatedData.selectedElevatedTreats.length === 0) {
+          return res.status(400).json({ error: "At least one treat must be selected for treats-only orders" });
+        }
       }
       
       const order = await storage.createOrder({
@@ -188,8 +201,8 @@ export async function registerRoutes(
         eventDate: validatedData.eventDate,
         numberOfGuests: validatedData.numberOfGuests,
         notes: validatedData.notes || null,
-        packageId: validatedData.packageId,
-        selectedMenuItems: validatedData.selectedMenuItems,
+        packageId: validatedData.packageId || null,
+        selectedMenuItems: validatedData.selectedMenuItems || [],
         selectedUpgradeId: validatedData.selectedUpgradeId || null,
         selectedBeverages: validatedData.selectedBeverages || null,
         selectedElevatedTreats: validatedData.selectedElevatedTreats || null,
@@ -197,6 +210,7 @@ export async function registerRoutes(
         depositAmount: validatedData.depositAmount,
         remainingBalance: validatedData.remainingBalance,
         paymentStatus: validatedData.paymentStatus,
+        orderType: validatedData.orderType,
         stripePaymentIntentId: null,
       });
       
