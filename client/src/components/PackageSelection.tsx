@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrder } from "@/context/OrderContext";
-import { Sun, Moon, Check, Users, ChefHat } from "lucide-react";
-import type { Package, MenuType, PackageLimits } from "@shared/schema";
+import { Sun, Moon, Check, Users, ChefHat, Cookie, Plus, Minus } from "lucide-react";
+import type { Package, MenuType, PackageLimits, ElevatedTreat } from "@shared/schema";
+
+type TabType = "brunch" | "dinner" | "treats";
 
 function PackageCard({ pkg, isSelected, onSelect }: { 
   pkg: Package; 
@@ -83,19 +86,90 @@ function PackageSkeleton() {
   );
 }
 
+function TreatCard({ treat, quantity, onAdd, onRemove }: {
+  treat: ElevatedTreat;
+  quantity: number;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <Card className="relative" data-testid={`treat-card-${treat.id}`}>
+      <CardHeader className="pb-3">
+        <CardTitle className="font-serif text-lg leading-tight">{treat.name}</CardTitle>
+        <CardDescription className="text-sm mt-1">{treat.description}</CardDescription>
+      </CardHeader>
+      
+      <CardContent className="space-y-4">
+        <div className="flex items-baseline gap-1">
+          <span className="text-2xl font-serif font-semibold text-primary">
+            ${Number(treat.pricePerItem)}
+          </span>
+          <span className="text-sm text-muted-foreground">each</span>
+        </div>
+        
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <span className="text-sm text-muted-foreground">Quantity</span>
+          <div className="flex items-center gap-3">
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={onRemove}
+              disabled={quantity === 0}
+              data-testid={`button-remove-treat-${treat.id}`}
+            >
+              <Minus className="w-4 h-4" />
+            </Button>
+            <span className="w-8 text-center font-medium" data-testid={`treat-quantity-${treat.id}`}>
+              {quantity}
+            </span>
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={onAdd}
+              data-testid={`button-add-treat-${treat.id}`}
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function PackageSelection() {
-  const { menuType, setMenuType, selectedPackage, setSelectedPackage, clearMenuItems, setStep } = useOrder();
+  const { 
+    menuType, 
+    setMenuType, 
+    selectedPackage, 
+    setSelectedPackage, 
+    clearMenuItems, 
+    setStep,
+    selectedElevatedTreats,
+    addElevatedTreat,
+    updateElevatedTreatQuantity,
+  } = useOrder();
+  
+  const [activeTab, setActiveTab] = useState<TabType | null>(null);
   
   const { data: packages, isLoading } = useQuery<Package[]>({
     queryKey: [`/api/packages?menuType=${menuType}`],
-    enabled: !!menuType,
+    enabled: !!menuType && activeTab !== "treats",
   });
 
-  const handleMenuTypeSelect = (type: MenuType) => {
-    if (type !== menuType) {
-      setMenuType(type);
-      setSelectedPackage(null);
-      clearMenuItems();
+  const { data: treats, isLoading: treatsLoading } = useQuery<ElevatedTreat[]>({
+    queryKey: ['/api/elevated-treats'],
+    enabled: activeTab === "treats",
+  });
+
+  const handleTabSelect = (tab: TabType) => {
+    setActiveTab(tab);
+    if (tab === "brunch" || tab === "dinner") {
+      if (tab !== menuType) {
+        setMenuType(tab);
+        setSelectedPackage(null);
+        clearMenuItems();
+      }
     }
   };
 
@@ -112,6 +186,22 @@ export function PackageSelection() {
     }
   };
 
+  const getTreatQuantity = (treatId: string): number => {
+    const found = selectedElevatedTreats.find(t => t.treat.id === treatId);
+    return found ? found.quantity : 0;
+  };
+
+  const handleAddTreat = (treat: ElevatedTreat) => {
+    addElevatedTreat(treat);
+  };
+
+  const handleRemoveTreat = (treatId: string) => {
+    const current = getTreatQuantity(treatId);
+    if (current > 0) {
+      updateElevatedTreatQuantity(treatId, current - 1);
+    }
+  };
+
   return (
     <div className="space-y-8" data-testid="package-selection">
       {/* Menu Type Selection */}
@@ -124,9 +214,9 @@ export function PackageSelection() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
           <Button
             size="lg"
-            variant={menuType === "brunch" ? "default" : "outline"}
-            onClick={() => handleMenuTypeSelect("brunch")}
-            className="min-w-[200px] gap-2"
+            variant={activeTab === "brunch" ? "default" : "outline"}
+            onClick={() => handleTabSelect("brunch")}
+            className="min-w-[180px] gap-2"
             data-testid="button-brunch"
           >
             <Sun className="w-5 h-5" />
@@ -135,19 +225,30 @@ export function PackageSelection() {
           
           <Button
             size="lg"
-            variant={menuType === "dinner" ? "default" : "outline"}
-            onClick={() => handleMenuTypeSelect("dinner")}
-            className="min-w-[200px] gap-2"
+            variant={activeTab === "dinner" ? "default" : "outline"}
+            onClick={() => handleTabSelect("dinner")}
+            className="min-w-[180px] gap-2"
             data-testid="button-dinner"
           >
             <Moon className="w-5 h-5" />
             Lunch & Dinner
           </Button>
+          
+          <Button
+            size="lg"
+            variant={activeTab === "treats" ? "default" : "outline"}
+            onClick={() => handleTabSelect("treats")}
+            className="min-w-[180px] gap-2"
+            data-testid="button-elevated-treats"
+          >
+            <Cookie className="w-5 h-5" />
+            Elevated Treats
+          </Button>
         </div>
       </div>
 
       {/* Package Cards */}
-      {menuType && (
+      {(activeTab === "brunch" || activeTab === "dinner") && (
         <div className="space-y-6">
           <div className="text-center">
             <Badge variant="secondary" className="mb-3">
@@ -179,6 +280,50 @@ export function PackageSelection() {
                   onSelect={() => handlePackageSelect(pkg)}
                 />
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Elevated Treats */}
+      {activeTab === "treats" && (
+        <div className="space-y-6">
+          <div className="text-center">
+            <Badge variant="secondary" className="mb-3">
+              <Cookie className="w-3 h-3 mr-1" />
+              Sweet Add-Ons
+            </Badge>
+            <h3 className="font-serif text-2xl font-medium">Elevated Treats</h3>
+            <p className="text-sm text-muted-foreground mt-2">
+              Add delicious treats to any package. Priced per item.
+            </p>
+          </div>
+
+          {treatsLoading ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <PackageSkeleton />
+              <PackageSkeleton />
+              <PackageSkeleton />
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {treats?.map((treat) => (
+                <TreatCard
+                  key={treat.id}
+                  treat={treat}
+                  quantity={getTreatQuantity(treat.id)}
+                  onAdd={() => handleAddTreat(treat)}
+                  onRemove={() => handleRemoveTreat(treat.id)}
+                />
+              ))}
+            </div>
+          )}
+          
+          {selectedElevatedTreats.length > 0 && (
+            <div className="text-center p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                {selectedElevatedTreats.reduce((sum, t) => sum + t.quantity, 0)} treats added to your order
+              </p>
             </div>
           )}
         </div>

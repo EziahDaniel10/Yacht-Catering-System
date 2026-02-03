@@ -1,8 +1,13 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
-import type { Package, MenuItem, Upgrade, Beverage, GuestInfo, MenuType, PackageLimits } from "@shared/schema";
+import type { Package, MenuItem, Upgrade, Beverage, ElevatedTreat, GuestInfo, MenuType, PackageLimits } from "@shared/schema";
 
 interface SelectedBeverage {
   beverage: Beverage;
+  quantity: number;
+}
+
+interface SelectedTreat {
+  treat: ElevatedTreat;
   quantity: number;
 }
 
@@ -42,6 +47,12 @@ interface OrderContextType {
   removeBeverage: (beverageId: string) => void;
   updateBeverageQuantity: (beverageId: string, quantity: number) => void;
   
+  // Elevated Treats selections
+  selectedElevatedTreats: SelectedTreat[];
+  addElevatedTreat: (treat: ElevatedTreat) => void;
+  removeElevatedTreat: (treatId: string) => void;
+  updateElevatedTreatQuantity: (treatId: string, quantity: number) => void;
+  
   // Guest information
   guestInfo: GuestInfo | null;
   setGuestInfo: (info: GuestInfo | null) => void;
@@ -66,6 +77,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   const [selectedMenuItems, setSelectedMenuItems] = useState<MenuItem[]>([]);
   const [selectedUpgrade, setSelectedUpgrade] = useState<Upgrade | null>(null);
   const [selectedBeverages, setSelectedBeverages] = useState<SelectedBeverage[]>([]);
+  const [selectedElevatedTreats, setSelectedElevatedTreats] = useState<SelectedTreat[]>([]);
   const [guestInfo, setGuestInfo] = useState<GuestInfo | null>(null);
 
   const addMenuItem = useCallback((item: MenuItem) => {
@@ -128,6 +140,38 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     );
   }, [removeBeverage]);
 
+  const addElevatedTreat = useCallback((treat: ElevatedTreat) => {
+    setSelectedElevatedTreats(prev => {
+      const existing = prev.find(t => t.treat.id === treat.id);
+      if (existing) {
+        return prev.map(t => 
+          t.treat.id === treat.id 
+            ? { ...t, quantity: t.quantity + 1 }
+            : t
+        );
+      }
+      return [...prev, { treat, quantity: 1 }];
+    });
+  }, []);
+
+  const removeElevatedTreat = useCallback((treatId: string) => {
+    setSelectedElevatedTreats(prev => prev.filter(t => t.treat.id !== treatId));
+  }, []);
+
+  const updateElevatedTreatQuantity = useCallback((treatId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeElevatedTreat(treatId);
+      return;
+    }
+    setSelectedElevatedTreats(prev => 
+      prev.map(t => 
+        t.treat.id === treatId 
+          ? { ...t, quantity }
+          : t
+      )
+    );
+  }, [removeElevatedTreat]);
+
   const getEstimatedTotal = useCallback((): number => {
     if (!selectedPackage) return 0;
     
@@ -141,8 +185,12 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       total += Number(beverage.price) * quantity;
     }
     
+    for (const { treat, quantity } of selectedElevatedTreats) {
+      total += Number(treat.pricePerItem) * quantity;
+    }
+    
     return total;
-  }, [selectedPackage, selectedUpgrade, selectedBeverages, numberOfGuests]);
+  }, [selectedPackage, selectedUpgrade, selectedBeverages, selectedElevatedTreats, numberOfGuests]);
 
   const calculateSubtotal = useCallback((): number => {
     if (!selectedPackage || !guestInfo) return 0;
@@ -157,8 +205,12 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       total += Number(beverage.price) * quantity;
     }
     
+    for (const { treat, quantity } of selectedElevatedTreats) {
+      total += Number(treat.pricePerItem) * quantity;
+    }
+    
     return total;
-  }, [selectedPackage, selectedUpgrade, selectedBeverages, guestInfo]);
+  }, [selectedPackage, selectedUpgrade, selectedBeverages, selectedElevatedTreats, guestInfo]);
 
   const calculateDeposit = useCallback((): number => {
     return calculateSubtotal() * 0.5;
@@ -176,6 +228,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     setSelectedMenuItems([]);
     setSelectedUpgrade(null);
     setSelectedBeverages([]);
+    setSelectedElevatedTreats([]);
     setGuestInfo(null);
   }, []);
 
@@ -201,6 +254,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     addBeverage,
     removeBeverage,
     updateBeverageQuantity,
+    selectedElevatedTreats,
+    addElevatedTreat,
+    removeElevatedTreat,
+    updateElevatedTreatQuantity,
     guestInfo,
     setGuestInfo,
     calculateSubtotal,

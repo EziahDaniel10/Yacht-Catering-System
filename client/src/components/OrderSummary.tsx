@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useOrder } from "@/context/OrderContext";
-import { Users, Minus, Plus, ChefHat, Utensils, Wine, Sparkles } from "lucide-react";
+import { Users, Minus, Plus, ChefHat, Utensils, Wine, Sparkles, Cookie } from "lucide-react";
 import type { PackageLimits } from "@shared/schema";
 
 function formatCurrency(amount: number): string {
@@ -22,6 +22,7 @@ export function OrderSummary() {
     selectedMenuItems,
     selectedUpgrade,
     selectedBeverages,
+    selectedElevatedTreats,
     getEstimatedTotal,
     step
   } = useOrder();
@@ -44,6 +45,9 @@ export function OrderSummary() {
   const upgradeTotal = selectedUpgrade ? Number(selectedUpgrade.pricePerPerson) * numberOfGuests : 0;
   const beverageTotal = selectedBeverages.reduce((sum, { beverage, quantity }) => 
     sum + Number(beverage.price) * quantity, 0
+  );
+  const treatsTotal = selectedElevatedTreats.reduce((sum, { treat, quantity }) => 
+    sum + Number(treat.pricePerItem) * quantity, 0
   );
   const estimatedTotal = getEstimatedTotal();
   const depositAmount = estimatedTotal * 0.5;
@@ -145,6 +149,21 @@ export function OrderSummary() {
               </div>
               <p className="text-xs text-muted-foreground pl-5">
                 {selectedBeverages.length} item{selectedBeverages.length > 1 ? 's' : ''}
+              </p>
+            </>
+          )}
+
+          {selectedElevatedTreats.length > 0 && (
+            <>
+              <div className="flex items-start justify-between text-sm">
+                <div className="flex items-center gap-1">
+                  <Cookie className="w-4 h-4 text-muted-foreground" />
+                  <span>Elevated Treats</span>
+                </div>
+                <span className="font-medium whitespace-nowrap">{formatCurrency(treatsTotal)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground pl-5">
+                {selectedElevatedTreats.reduce((sum, t) => sum + t.quantity, 0)} item{selectedElevatedTreats.reduce((sum, t) => sum + t.quantity, 0) > 1 ? 's' : ''}
               </p>
             </>
           )}

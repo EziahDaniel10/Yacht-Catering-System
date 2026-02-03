@@ -37,6 +37,12 @@ export interface BeverageData {
   unit: string;
 }
 
+export interface ElevatedTreatData {
+  name: string;
+  description: string;
+  pricePerItem: number;
+}
+
 // BRUNCH MENU ITEMS
 export const brunchMenuItems: MenuItemData[] = [
   // Small Bites & Starters
@@ -185,6 +191,15 @@ export const beverages: BeverageData[] = [
   { name: "Chardonnay", menuType: "brunch", price: 65, unit: "bottle" },
   { name: "Chef B Rum Punch", menuType: "brunch", price: 65, unit: "pitcher" },
   { name: "Classic Mimosa", menuType: "brunch", price: 60, unit: "pitcher" },
+];
+
+// ELEVATED TREATS (Add-ons with per-item pricing)
+export const elevatedTreats: ElevatedTreatData[] = [
+  { name: "Chocolate Chip Cookie", description: "Fresh-baked, gooey chocolate chip cookie", pricePerItem: 30 },
+  { name: "Fruity Pebble Rice Krispy Treat", description: "Colorful and nostalgic cereal treat", pricePerItem: 30 },
+  { name: "Coco Krispy Treat", description: "Chocolate-infused rice krispy treat", pricePerItem: 30 },
+  { name: "Double Chocolate Brownies", description: "Rich, fudgy double chocolate brownies", pricePerItem: 40 },
+  { name: "Gummies", description: "Assorted gummy candies", pricePerItem: 30 },
 ];
 
 // Helper to get category display name

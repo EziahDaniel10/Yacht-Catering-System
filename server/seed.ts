@@ -1,12 +1,13 @@
 import { db } from "./db";
-import { menuItems, packages, upgrades, beverages } from "@shared/schema";
+import { menuItems, packages, upgrades, beverages, elevatedTreats } from "@shared/schema";
 import { 
   brunchMenuItems, 
   dinnerMenuItems, 
   brunchPackages, 
   dinnerPackages, 
   seafoodUpgrades,
-  beverages as beverageData 
+  beverages as beverageData,
+  elevatedTreats as elevatedTreatsData
 } from "../client/src/lib/menu-data";
 
 export async function seedDatabase() {
@@ -91,6 +92,16 @@ export async function seedDatabase() {
     });
   }
   console.log(`Seeded ${beverageData.length} beverages`);
+  
+  // Seed Elevated Treats
+  for (const treat of elevatedTreatsData) {
+    await db.insert(elevatedTreats).values({
+      name: treat.name,
+      description: treat.description,
+      pricePerItem: treat.pricePerItem.toString(),
+    });
+  }
+  console.log(`Seeded ${elevatedTreatsData.length} elevated treats`);
   
   console.log("Database seeding complete!");
 }

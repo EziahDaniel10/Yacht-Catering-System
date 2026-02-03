@@ -120,6 +120,31 @@ export async function registerRoutes(
     }
   });
 
+  // Get elevated treats
+  app.get("/api/elevated-treats", async (req, res) => {
+    try {
+      const treats = await storage.getElevatedTreats();
+      res.json(treats);
+    } catch (error) {
+      console.error("Error fetching elevated treats:", error);
+      res.status(500).json({ error: "Failed to fetch elevated treats" });
+    }
+  });
+
+  // Get single elevated treat
+  app.get("/api/elevated-treats/:id", async (req, res) => {
+    try {
+      const treat = await storage.getElevatedTreatById(req.params.id);
+      if (!treat) {
+        return res.status(404).json({ error: "Elevated treat not found" });
+      }
+      res.json(treat);
+    } catch (error) {
+      console.error("Error fetching elevated treat:", error);
+      res.status(500).json({ error: "Failed to fetch elevated treat" });
+    }
+  });
+
   // Create order
   app.post("/api/orders", async (req, res) => {
     try {
@@ -135,6 +160,10 @@ export async function registerRoutes(
         selectedMenuItems: z.array(z.string()),
         selectedUpgradeId: z.string().nullable().optional(),
         selectedBeverages: z.array(z.object({
+          id: z.string(),
+          quantity: z.number(),
+        })).nullable().optional(),
+        selectedElevatedTreats: z.array(z.object({
           id: z.string(),
           quantity: z.number(),
         })).nullable().optional(),
@@ -163,6 +192,7 @@ export async function registerRoutes(
         selectedMenuItems: validatedData.selectedMenuItems,
         selectedUpgradeId: validatedData.selectedUpgradeId || null,
         selectedBeverages: validatedData.selectedBeverages || null,
+        selectedElevatedTreats: validatedData.selectedElevatedTreats || null,
         subtotal: validatedData.subtotal,
         depositAmount: validatedData.depositAmount,
         remainingBalance: validatedData.remainingBalance,

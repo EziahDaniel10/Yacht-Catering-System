@@ -13,6 +13,7 @@ import {
   ChefHat,
   Sparkles,
   Wine,
+  Cookie,
   CreditCard,
   FileText,
   Check
@@ -42,6 +43,7 @@ export function QuotePreview() {
     selectedMenuItems, 
     selectedUpgrade, 
     selectedBeverages,
+    selectedElevatedTreats,
     guestInfo,
     calculateSubtotal,
     calculateDeposit,
@@ -237,6 +239,31 @@ export function QuotePreview() {
                 </div>
               </>
             )}
+
+            {/* Elevated Treats */}
+            {selectedElevatedTreats.length > 0 && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Cookie className="w-5 h-5 text-primary" />
+                    <h4 className="font-medium">Elevated Treats</h4>
+                  </div>
+                  <div className="space-y-2">
+                    {selectedElevatedTreats.map(({ treat, quantity }) => (
+                      <div key={treat.id} className="flex items-center justify-between text-sm">
+                        <span>
+                          {treat.name} x {quantity}
+                        </span>
+                        <span className="font-medium">
+                          {formatCurrency(Number(treat.pricePerItem) * quantity)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -270,6 +297,13 @@ export function QuotePreview() {
                 <div key={beverage.id} className="flex justify-between text-sm">
                   <span>{beverage.name} × {quantity}</span>
                   <span>{formatCurrency(Number(beverage.price) * quantity)}</span>
+                </div>
+              ))}
+              
+              {selectedElevatedTreats.map(({ treat, quantity }) => (
+                <div key={treat.id} className="flex justify-between text-sm">
+                  <span>{treat.name} × {quantity}</span>
+                  <span>{formatCurrency(Number(treat.pricePerItem) * quantity)}</span>
                 </div>
               ))}
             </div>

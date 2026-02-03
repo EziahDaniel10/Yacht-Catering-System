@@ -5,6 +5,7 @@ import {
   packages, 
   upgrades, 
   beverages, 
+  elevatedTreats,
   orders,
   type MenuItem,
   type InsertMenuItem,
@@ -14,6 +15,8 @@ import {
   type InsertUpgrade,
   type Beverage,
   type InsertBeverage,
+  type ElevatedTreat,
+  type InsertElevatedTreat,
   type Order,
   type InsertOrder,
 } from "@shared/schema";
@@ -47,6 +50,11 @@ export interface IStorage {
   getBeverages(menuType?: string): Promise<Beverage[]>;
   getBeverageById(id: string): Promise<Beverage | undefined>;
   createBeverage(beverage: InsertBeverage): Promise<Beverage>;
+  
+  // Elevated Treats
+  getElevatedTreats(): Promise<ElevatedTreat[]>;
+  getElevatedTreatById(id: string): Promise<ElevatedTreat | undefined>;
+  createElevatedTreat(treat: InsertElevatedTreat): Promise<ElevatedTreat>;
   
   // Orders
   createOrder(order: InsertOrder): Promise<Order>;
@@ -126,6 +134,21 @@ export class DatabaseStorage implements IStorage {
 
   async createBeverage(beverage: InsertBeverage): Promise<Beverage> {
     const result = await db.insert(beverages).values(beverage).returning();
+    return result[0];
+  }
+
+  // Elevated Treats
+  async getElevatedTreats(): Promise<ElevatedTreat[]> {
+    return db.select().from(elevatedTreats);
+  }
+
+  async getElevatedTreatById(id: string): Promise<ElevatedTreat | undefined> {
+    const result = await db.select().from(elevatedTreats).where(eq(elevatedTreats.id, id));
+    return result[0];
+  }
+
+  async createElevatedTreat(treat: InsertElevatedTreat): Promise<ElevatedTreat> {
+    const result = await db.insert(elevatedTreats).values(treat).returning();
     return result[0];
   }
 

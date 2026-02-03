@@ -16,6 +16,18 @@ export type MenuCategory =
 
 export type MenuType = "brunch" | "dinner";
 
+// Elevated Treats Table (add-ons with per-item pricing)
+export const elevatedTreats = pgTable("elevated_treats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  pricePerItem: decimal("price_per_item", { precision: 10, scale: 2 }).notNull(),
+});
+
+export const insertElevatedTreatSchema = createInsertSchema(elevatedTreats).omit({ id: true });
+export type InsertElevatedTreat = z.infer<typeof insertElevatedTreatSchema>;
+export type ElevatedTreat = typeof elevatedTreats.$inferSelect;
+
 // Package selection limits structure
 export interface PackageLimits {
   small_bites?: number;
@@ -98,6 +110,7 @@ export const orders = pgTable("orders", {
   selectedMenuItems: jsonb("selected_menu_items").notNull().$type<string[]>(),
   selectedUpgradeId: varchar("selected_upgrade_id"),
   selectedBeverages: jsonb("selected_beverages").$type<{id: string, quantity: number}[]>(),
+  selectedElevatedTreats: jsonb("selected_elevated_treats").$type<{id: string, quantity: number}[]>(),
   
   // Pricing
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),
@@ -140,6 +153,7 @@ export interface OrderState {
   selectedMenuItems: MenuItem[];
   selectedUpgrade: Upgrade | null;
   selectedBeverages: { beverage: Beverage; quantity: number }[];
+  selectedElevatedTreats: { treat: ElevatedTreat; quantity: number }[];
   guestInfo: GuestInfo | null;
 }
 
