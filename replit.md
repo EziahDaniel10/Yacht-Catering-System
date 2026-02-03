@@ -26,9 +26,13 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 ### Key Files
 - `shared/schema.ts` - Database schema and TypeScript types
 - `client/src/context/OrderContext.tsx` - Booking flow state management
+- `client/src/components/OrderSummary.tsx` - Guest counter and live pricing summary sidebar
 - `client/src/lib/menu-data.ts` - Menu data extracted from PDFs
 - `server/storage.ts` - Database operations
 - `server/seed.ts` - Initial data seeding
+
+### Assets
+- `client/src/assets/logo.avif` - Chef B Meals logo image
 
 ## Features
 
