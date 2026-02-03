@@ -271,12 +271,22 @@ export function MenuSelection() {
   });
 
   // Check if all required items are selected
-  const allItemsSelected = categories.every(cat => {
-    const limit = limits[cat as keyof PackageLimits];
-    if (!limit) return true;
-    const count = selectedMenuItems.filter(item => item.category === cat).length;
-    return count === limit;
-  });
+  const getMissingSelections = () => {
+    const missing: string[] = [];
+    categories.forEach(cat => {
+      const limit = limits[cat as keyof PackageLimits];
+      if (!limit) return;
+      const count = selectedMenuItems.filter(item => item.category === cat).length;
+      if (count < limit) {
+        const remaining = limit - count;
+        missing.push(`${remaining} more ${getCategoryDisplayName(cat)}`);
+      }
+    });
+    return missing;
+  };
+
+  const missingSelections = getMissingSelections();
+  const allItemsSelected = missingSelections.length === 0;
 
   const handleBack = () => {
     setStep(1);
@@ -327,19 +337,29 @@ export function MenuSelection() {
       )}
 
       {/* Navigation */}
-      <div className="flex items-center justify-between pt-6 border-t border-border">
-        <Button variant="ghost" onClick={handleBack} data-testid="button-back-to-packages">
-          <ChevronLeft className="w-4 h-4 mr-1" />
-          Back to Packages
-        </Button>
+      <div className="flex flex-col gap-4 pt-6 border-t border-border">
+        {!allItemsSelected && (
+          <div className="text-center p-3 bg-muted/50 rounded-md">
+            <p className="text-sm text-muted-foreground">
+              Still needed: {missingSelections.join(', ')}
+            </p>
+          </div>
+        )}
         
-        <Button 
-          onClick={handleContinue} 
-          disabled={!allItemsSelected}
-          data-testid="button-continue-to-details"
-        >
-          {allItemsSelected ? "Continue to Event Details" : "Complete Your Selections"}
-        </Button>
+        <div className="flex items-center justify-between">
+          <Button variant="ghost" onClick={handleBack} data-testid="button-back-to-packages">
+            <ChevronLeft className="w-4 h-4 mr-1" />
+            Back to Packages
+          </Button>
+          
+          <Button 
+            onClick={handleContinue} 
+            disabled={!allItemsSelected}
+            data-testid="button-continue-to-details"
+          >
+            Continue to Event Details
+          </Button>
+        </div>
       </div>
     </div>
   );
