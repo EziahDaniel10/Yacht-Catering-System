@@ -11,7 +11,7 @@ import { ChevronLeft, Calendar, Users, Mail, Phone, User, FileText } from "lucid
 import { guestInfoSchema, type GuestInfo } from "@shared/schema";
 
 export function GuestInfoForm() {
-  const { guestInfo, setGuestInfo, setStep } = useOrder();
+  const { guestInfo, setGuestInfo, setStep, numberOfGuests, setNumberOfGuests } = useOrder();
   
   const form = useForm<GuestInfo>({
     resolver: zodResolver(guestInfoSchema),
@@ -20,13 +20,14 @@ export function GuestInfoForm() {
       email: "",
       phone: "",
       eventDate: "",
-      numberOfGuests: 10,
+      numberOfGuests: numberOfGuests,
       notes: "",
     },
   });
 
   const onSubmit = (data: GuestInfo) => {
     setGuestInfo(data);
+    setNumberOfGuests(data.numberOfGuests);
     setStep(4);
   };
 

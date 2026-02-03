@@ -19,6 +19,10 @@ interface OrderContextType {
   selectedPackage: Package | null;
   setSelectedPackage: (pkg: Package | null) => void;
   
+  // Guest count (before full form)
+  numberOfGuests: number;
+  setNumberOfGuests: (count: number) => void;
+  
   // Menu item selections
   selectedMenuItems: MenuItem[];
   addMenuItem: (item: MenuItem) => void;
@@ -46,6 +50,7 @@ interface OrderContextType {
   calculateSubtotal: () => number;
   calculateDeposit: () => number;
   calculateRemainingBalance: () => number;
+  getEstimatedTotal: () => number;
   
   // Reset
   resetOrder: () => void;
@@ -57,6 +62,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   const [step, setStep] = useState(1);
   const [menuType, setMenuType] = useState<MenuType | null>(null);
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null);
+  const [numberOfGuests, setNumberOfGuests] = useState(10);
   const [selectedMenuItems, setSelectedMenuItems] = useState<MenuItem[]>([]);
   const [selectedUpgrade, setSelectedUpgrade] = useState<Upgrade | null>(null);
   const [selectedBeverages, setSelectedBeverages] = useState<SelectedBeverage[]>([]);
@@ -122,6 +128,22 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     );
   }, [removeBeverage]);
 
+  const getEstimatedTotal = useCallback((): number => {
+    if (!selectedPackage) return 0;
+    
+    let total = Number(selectedPackage.pricePerPerson) * numberOfGuests;
+    
+    if (selectedUpgrade) {
+      total += Number(selectedUpgrade.pricePerPerson) * numberOfGuests;
+    }
+    
+    for (const { beverage, quantity } of selectedBeverages) {
+      total += Number(beverage.price) * quantity;
+    }
+    
+    return total;
+  }, [selectedPackage, selectedUpgrade, selectedBeverages, numberOfGuests]);
+
   const calculateSubtotal = useCallback((): number => {
     if (!selectedPackage || !guestInfo) return 0;
     
@@ -150,6 +172,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     setStep(1);
     setMenuType(null);
     setSelectedPackage(null);
+    setNumberOfGuests(10);
     setSelectedMenuItems([]);
     setSelectedUpgrade(null);
     setSelectedBeverages([]);
@@ -163,6 +186,8 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     setMenuType,
     selectedPackage,
     setSelectedPackage,
+    numberOfGuests,
+    setNumberOfGuests,
     selectedMenuItems,
     addMenuItem,
     removeMenuItem,
@@ -181,6 +206,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     calculateSubtotal,
     calculateDeposit,
     calculateRemainingBalance,
+    getEstimatedTotal,
     resetOrder,
   };
 

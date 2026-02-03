@@ -1,15 +1,18 @@
-import { Anchor } from "lucide-react";
+import logoImage from "@/assets/logo.avif";
 
 export function Header() {
   return (
     <header className="bg-card border-b border-border" data-testid="header">
-      <div className="max-w-6xl mx-auto px-4 py-4">
+      <div className="max-w-6xl mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-              <Anchor className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
+            <img 
+              src={logoImage} 
+              alt="Chef B Meals Logo" 
+              className="h-12 w-auto object-contain"
+              data-testid="logo-image"
+            />
+            <div className="hidden sm:block">
               <h1 className="font-serif text-xl font-semibold tracking-tight" data-testid="logo-text">
                 Chef B Meals
               </h1>

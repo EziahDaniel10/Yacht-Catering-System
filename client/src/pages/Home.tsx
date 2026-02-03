@@ -5,6 +5,7 @@ import { MenuSelection } from "@/components/MenuSelection";
 import { GuestInfoForm } from "@/components/GuestInfoForm";
 import { QuotePreview } from "@/components/QuotePreview";
 import { PaymentStep } from "@/components/PaymentStep";
+import { OrderSummary } from "@/components/OrderSummary";
 import { useOrder } from "@/context/OrderContext";
 import { Anchor } from "lucide-react";
 
@@ -78,7 +79,9 @@ function StepContent() {
 }
 
 export default function Home() {
-  const { step } = useOrder();
+  const { step, selectedPackage } = useOrder();
+  
+  const showSummary = selectedPackage && step >= 1 && step <= 4;
   
   return (
     <div className="min-h-screen flex flex-col bg-background" data-testid="home-page">
@@ -89,8 +92,18 @@ export default function Home() {
       <ProgressIndicator currentStep={step} />
       
       <main className="flex-1 px-4 pb-16">
-        <div className="max-w-6xl mx-auto">
-          <StepContent />
+        <div className="max-w-7xl mx-auto">
+          <div className={`${showSummary ? 'lg:grid lg:grid-cols-[1fr,320px] lg:gap-8' : ''}`}>
+            <div className="max-w-4xl mx-auto lg:mx-0 lg:max-w-none">
+              <StepContent />
+            </div>
+            
+            {showSummary && (
+              <div className="hidden lg:block mt-8 lg:mt-0">
+                <OrderSummary />
+              </div>
+            )}
+          </div>
         </div>
       </main>
       
