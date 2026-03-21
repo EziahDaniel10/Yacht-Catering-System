@@ -7,7 +7,7 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 - **MVP Status**: Complete
 - **Database**: PostgreSQL with seeded menu data from Chef B Meals PDF menus
 - **Payment**: Stripe integration NOT configured (user skipped setup - placeholder payment flow in place)
-- **Email**: Email sending NOT configured (can be added later with Resend or SendGrid)
+- **Email**: Resend integration configured via Replit Connectors for order confirmation emails
 
 ## Project Architecture
 
@@ -30,6 +30,8 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 - `client/src/lib/menu-data.ts` - Menu data extracted from PDFs
 - `server/storage.ts` - Database operations
 - `server/seed.ts` - Initial data seeding
+- `server/resend.ts` - Resend email client (Replit Connectors integration)
+- `client/src/pages/Admin.tsx` - Admin dashboard for order management
 
 ### Assets
 - `client/src/assets/logo.avif` - Chef B Meals logo image
@@ -77,12 +79,19 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 | `/api/orders` | POST | Create new order |
 | `/api/orders` | GET | Get all orders |
 | `/api/orders/:id` | GET | Get order by ID |
+| `/api/orders/:id/confirm` | POST | Confirm order and send confirmation email via Resend |
+
+## Admin Dashboard
+- **Route**: `/admin`
+- View all orders with search and filter (pending/confirmed)
+- Click to expand order details (contact info, pricing, notes)
+- "Confirm Order" button sends branded confirmation email to guest via Resend
+- Stats: total orders, pending count, deposits collected
 
 ## Future Improvements (Not Yet Implemented)
 1. **Stripe Payment Integration** - Add real payment processing
-2. **Email Notifications** - Guest confirmation and chef notification emails
-3. **Admin Dashboard** - View and manage orders
-4. **Order Status Tracking** - Track order lifecycle
+2. **Admin Authentication** - Password-protect the admin dashboard
+3. **Order Status Tracking** - Track order lifecycle beyond confirmation
 
 ## Environment Variables Required
 - `DATABASE_URL` - PostgreSQL connection string (auto-configured)
@@ -92,8 +101,8 @@ A luxury yacht catering pre-order system for Chef B Meals that allows guests to 
 - `STRIPE_SECRET_KEY` - Stripe secret key
 - `STRIPE_PUBLISHABLE_KEY` - Stripe publishable key
 
-### For Email (Optional - not implemented)
-- Email service credentials (Resend/SendGrid)
+### For Email (configured via Replit Connectors)
+- Resend API key and from email (managed automatically)
 
 ## Design System
 - **Colors**: Warm brown/amber primary with teal accents (inspired by Chef B Meals)

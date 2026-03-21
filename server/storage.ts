@@ -62,6 +62,7 @@ export interface IStorage {
   getOrderByNumber(orderNumber: string): Promise<Order | undefined>;
   getOrders(): Promise<Order[]>;
   updateOrderPaymentStatus(id: string, status: string, paymentIntentId?: string): Promise<Order | undefined>;
+  updateOrderConfirmationStatus(id: string, status: string): Promise<Order | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -182,6 +183,14 @@ export class DatabaseStorage implements IStorage {
       updateData.stripePaymentIntentId = paymentIntentId;
     }
     const result = await db.update(orders).set(updateData).where(eq(orders.id, id)).returning();
+    return result[0];
+  }
+
+  async updateOrderConfirmationStatus(id: string, status: string): Promise<Order | undefined> {
+    const result = await db.update(orders).set({
+      confirmationStatus: status,
+      confirmedAt: status === "confirmed" ? new Date() : null,
+    }).where(eq(orders.id, id)).returning();
     return result[0];
   }
 }

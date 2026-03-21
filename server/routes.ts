@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertOrderSchema } from "@shared/schema";
 import { z } from "zod";
 import { seedDatabase } from "./seed";
+import { getUncachableResendClient } from "./resend";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -246,6 +247,101 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching order:", error);
       res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  app.post("/api/orders/:id/confirm", async (req, res) => {
+    try {
+      const order = await storage.getOrderById(req.params.id);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      if (order.confirmationStatus === "confirmed") {
+        return res.status(400).json({ error: "Order already confirmed" });
+      }
+
+      let packageName = "Treats Only";
+      if (order.packageId) {
+        const pkg = await storage.getPackageById(order.packageId);
+        if (pkg) {
+          packageName = pkg.name;
+        }
+      }
+
+      const isPackageOrder = order.orderType === "package";
+      const depositLabel = isPackageOrder ? "Deposit Paid (50%)" : "Total Paid";
+
+      const { client, fromEmail } = await getUncachableResendClient();
+
+      const emailResult = await client.emails.send({
+        from: fromEmail || "Chef B Meals <onboarding@resend.dev>",
+        to: [order.email],
+        subject: `Order Confirmed - ${order.orderNumber} | Chef B Meals`,
+        html: `
+          <div style="font-family: 'Montserrat', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #faf8f5; padding: 0;">
+            <div style="background: linear-gradient(135deg, #6b3a1f 0%, #8B5A2B 50%, #a0704b 100%); padding: 32px 24px; text-align: center;">
+              <h1 style="font-family: 'Cormorant Garamond', Georgia, serif; color: #fff; margin: 0; font-size: 28px; font-weight: 600;">Chef B Meals</h1>
+              <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px; letter-spacing: 1px;">LUXURY YACHT CATERING</p>
+            </div>
+            <div style="padding: 32px 24px;">
+              <div style="background: #fff; border-radius: 12px; padding: 24px; border: 1px solid #e8e0d8;">
+                <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; color: #6b3a1f; margin: 0 0 8px; font-size: 24px;">Your Order is Confirmed!</h2>
+                <p style="color: #666; margin: 0 0 24px; font-size: 15px;">Thank you, ${order.fullName}. We're excited to cater your event.</p>
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">Order Number</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #333;">${order.orderNumber}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">Package</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #333;">${packageName}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">Event Date</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #333;">${order.eventDate}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">Guests</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #333;">${order.numberOfGuests}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">Total</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #333;">$${Number(order.subtotal).toFixed(2)}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; color: #888; font-size: 13px;">${depositLabel}</td>
+                    <td style="padding: 10px 0; border-bottom: 1px solid #f0ebe5; text-align: right; font-weight: 600; color: #2a9d8f;">$${Number(order.depositAmount).toFixed(2)}</td>
+                  </tr>
+                  ${isPackageOrder ? `<tr>
+                    <td style="padding: 10px 0; color: #888; font-size: 13px;">Remaining Balance</td>
+                    <td style="padding: 10px 0; text-align: right; font-weight: 600; color: #c44;">$${Number(order.remainingBalance).toFixed(2)}</td>
+                  </tr>` : ''}
+                </table>
+              </div>
+              ${order.notes ? `<div style="background: #fff; border-radius: 12px; padding: 20px; margin-top: 16px; border: 1px solid #e8e0d8;">
+                <p style="color: #888; font-size: 13px; margin: 0 0 4px;">Special Notes</p>
+                <p style="color: #333; margin: 0; font-size: 14px;">${order.notes}</p>
+              </div>` : ''}
+              <div style="text-align: center; margin-top: 24px; padding: 20px;">
+                <p style="color: #888; font-size: 13px; margin: 0;">Questions? Reply to this email or contact us directly.</p>
+                <p style="color: #6b3a1f; font-weight: 600; font-size: 14px; margin: 12px 0 0;">Chef B Meals - Soul & Creole Yacht Catering</p>
+              </div>
+            </div>
+          </div>
+        `,
+      });
+
+      if (emailResult.error) {
+        console.error("Resend email error:", emailResult.error);
+        return res.status(500).json({ error: "Failed to send confirmation email" });
+      }
+
+      const updatedOrder = await storage.updateOrderConfirmationStatus(order.id, "confirmed");
+      res.json(updatedOrder);
+    } catch (error) {
+      console.error("Error confirming order:", error);
+      res.status(500).json({ error: "Failed to confirm order and send email" });
     }
   });
 

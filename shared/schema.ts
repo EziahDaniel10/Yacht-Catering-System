@@ -124,6 +124,10 @@ export const orders = pgTable("orders", {
   paymentStatus: text("payment_status").notNull().default("pending"), // pending, paid, failed
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   
+  // Order Confirmation
+  confirmationStatus: text("confirmation_status").notNull().default("pending"),
+  confirmedAt: timestamp("confirmed_at"),
+  
   // Timestamps
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
